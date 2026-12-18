@@ -31,6 +31,7 @@ import {
 } from "@meshsdk/core-cst";
 
 import { utxosToAssets } from "./common/utxos-to-assets";
+import type { ProviderHttpOptions } from "./types/http";
 import { parseHttpError, throwIfNoHttpResponse } from "./utils";
 import { parseAssetUnit } from "./utils/parse-asset-unit";
 
@@ -52,17 +53,22 @@ export class YaciProvider
   /**
    * Set the URL of the instance.
    * @param baseUrl The base URL of the instance.
+   * @param adminUrl The optional base URL for admin requests.
+   * @param options HTTP request configuration for both clients.
    */
   constructor(
     baseUrl = "https://yaci-node.meshjs.dev/api/v1/",
     adminUrl?: string,
+    options?: ProviderHttpOptions,
   ) {
     this._axiosInstance = axios.create({
       baseURL: baseUrl,
+      timeout: options?.timeout,
     });
     if (adminUrl) {
       this._adminAxiosInstance = axios.create({
         baseURL: adminUrl,
+        timeout: options?.timeout,
       });
     }
   }

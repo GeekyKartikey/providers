@@ -34,6 +34,7 @@ import {
 
 import { utxosToAssets } from "./common/utxos-to-assets";
 import { KoiosAsset, KoiosReferenceScript, KoiosUTxO } from "./types";
+import type { ProviderHttpOptions } from "./types/http";
 import {
   getAdditionalUtxos,
   parseAssetUnit,
@@ -50,16 +51,27 @@ export class KoiosProvider
   private readonly _axiosInstance: AxiosInstance;
   private readonly _network: KoiosSupportedNetworks;
 
-  constructor(baseUrl: string);
-  constructor(network: KoiosSupportedNetworks, token: string, version?: number);
+  constructor(baseUrl: string, options?: ProviderHttpOptions);
+  constructor(
+    network: KoiosSupportedNetworks,
+    token: string,
+    version?: number,
+    options?: ProviderHttpOptions,
+  );
 
   constructor(...args: unknown[]) {
     if (typeof args[0] === "string" && args[0].startsWith("http")) {
+      const options =
+        typeof args[1] === "object"
+          ? (args[1] as ProviderHttpOptions | null)
+          : undefined;
+      const token = options ? undefined : args[1];
       this._axiosInstance = axios.create({
         baseURL: args[0],
         headers: {
-          Authorization: `Bearer ${args[1]}`,
+          Authorization: `Bearer ${token}`,
         },
+        timeout: options?.timeout,
       });
       this._network = "api";
     } else {
@@ -68,8 +80,10 @@ export class KoiosProvider
         version = args[2];
       }
 
+      const options = args[3] as ProviderHttpOptions | undefined;
       const config: CreateAxiosDefaults = {
         baseURL: `https://${args[0]}.koios.rest/api/v${version}`,
+        timeout: options?.timeout,
       };
 
       this._network = args[0] as KoiosSupportedNetworks;

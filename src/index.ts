@@ -12,3 +12,4 @@ export * from "./kupo";
 export * from "./bitcoin-blockstream";
 export * from "./bitcoin-blockstream-enterprise";
 export * from "./types/bitcoin";
+export type { ProviderHttpOptions } from "./types/http";

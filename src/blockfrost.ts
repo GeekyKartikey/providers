@@ -33,6 +33,7 @@ import {
 import { utxosToAssets } from "./common/utxos-to-assets";
 import { OfflineFetcher } from "./offline/offline-fetcher";
 import { BlockfrostAsset, BlockfrostUTxO } from "./types";
+import type { ProviderHttpOptions } from "./types/http";
 import {
   getAdditionalUtxos,
   parseAssetUnit,
@@ -44,6 +45,9 @@ export type BlockfrostCachingOptions = {
   enableCaching?: boolean;
   offlineFetcher?: OfflineFetcher;
 };
+
+export type BlockfrostProviderOptions = BlockfrostCachingOptions &
+  ProviderHttpOptions;
 
 export type BlockfrostSupportedNetworks = "mainnet" | "preview" | "preprod";
 
@@ -72,50 +76,54 @@ export class BlockfrostProvider
   /**
    * If you are using a privately hosted Blockfrost instance, you can set the URL in the parameter.
    * @param baseUrl The base URL of the instance.
-   * @param cachingOptions Optional caching configuration
+   * @param options Optional caching and HTTP request configuration
    */
-  constructor(baseUrl: string, cachingOptions?: BlockfrostCachingOptions);
+  constructor(baseUrl: string, options?: BlockfrostProviderOptions);
 
   /**
    * If you are using [Blockfrost](https://blockfrost.io/) hosted instance, you can set the project ID in the parameter.
    * @param projectId The project ID of the instance.
    * @param version The version of the API. Default is 0.
-   * @param cachingOptions Optional caching configuration
+   * @param options Optional caching and HTTP request configuration
    */
   constructor(
     projectId: string,
     version?: number,
-    cachingOptions?: BlockfrostCachingOptions,
+    options?: BlockfrostProviderOptions,
   );
 
   constructor(...args: unknown[]) {
-    let cachingOptions: BlockfrostCachingOptions | undefined;
+    let options: BlockfrostProviderOptions | undefined;
 
     if (
       typeof args[0] === "string" &&
       (args[0].startsWith("http") || args[0].startsWith("/"))
     ) {
-      this._axiosInstance = axios.create({ baseURL: args[0] });
+      options = args[1] as BlockfrostProviderOptions | undefined;
+      this._axiosInstance = axios.create({
+        baseURL: args[0],
+        timeout: options?.timeout,
+      });
       this._network = "mainnet";
-      cachingOptions = args[1] as BlockfrostCachingOptions | undefined;
     } else {
       const projectId = args[0] as string;
       const network = projectId.slice(0, 7);
+      options = args[2] as BlockfrostProviderOptions | undefined;
       this._axiosInstance = axios.create({
         baseURL: `https://cardano-${network}.blockfrost.io/api/v${
           args[1] ?? 0
         }`,
         headers: { project_id: projectId },
+        timeout: options?.timeout,
       });
       this._network = network as BlockfrostSupportedNetworks;
-      cachingOptions = args[2] as BlockfrostCachingOptions | undefined;
     }
 
     // Initialize caching if enabled
-    if (cachingOptions?.enableCaching) {
+    if (options?.enableCaching) {
       this._enableCaching = true;
       this._offlineFetcher =
-        cachingOptions.offlineFetcher || new OfflineFetcher(this._network);
+        options.offlineFetcher || new OfflineFetcher(this._network);
     }
   }
 
